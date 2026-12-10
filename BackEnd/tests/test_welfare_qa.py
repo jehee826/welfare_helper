@@ -411,4 +411,5 @@ def test_short_references_reduce_prompt_cost_and_preserve_original_response_ids(
     assert result['evidence'][0]['quote']==''
     assert trace['source_references']=={'C1':original.chunk_id}
     prompt=calls['prompts'][0][1]
-    assert original.chunk_id not in prompt and '"id": "C1"' in prompt
+    sources=json.loads(prompt.split('문서 근거(JSON):\n')[1].split('\n\n질문:')[0])
+    assert original.chunk_id not in prompt and sources[0]['chunks'][0]['id']=='C1'

@@ -3,6 +3,7 @@
 import re
 import hashlib
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, unquote, urlparse
 
@@ -37,7 +38,7 @@ def contact_candidates(snapshot, documents):
             if key not in seen and len(contacts) < 3:
                 contacts.append((contact, (group[0]['document_id'], group[0]['version'])))
                 seen.add(key)
-    admitted = {d['id'] for d in documents}
+    admitted = {d['id']: d['text'] for d in documents}
     result = []
     for contact, origin in contacts:
         for chunk in snapshot.chunks:
@@ -45,7 +46,7 @@ def contact_candidates(snapshot, documents):
                     or (chunk.document_id, chunk.version) != origin):
                 continue
             # 같은 출처라도 이 번호가 실제 포함된 문서 버전에만 귀속한다.
-            if not re.search(r'(?<![\d-])' + re.escape(contact['phone']) + r'(?![\d-])', chunk.text):
+            if not re.search(r'(?<![\d-])' + re.escape(contact['phone']) + r'(?![\d-])', admitted[chunk.chunk_id]):
                 continue
             identity = {key: contact[key] for key in ('label', 'phone', 'source_url')}
             identity.update(document_id=chunk.document_id, document_version=chunk.version)
@@ -86,7 +87,11 @@ def _contact(label, phone, source_url, kind, checked_at, hours=None):
 def fallback_contacts(snapshot, documents=(), *, query='', confirmed_document_ids=()):
     """탈락 문서를 보지 않고 확정된 서비스 원문·메타데이터를 우선한다."""
     included_ids = {d['document_id'] for d in documents}
-    admitted = [c for c in snapshot.chunks if c.document_id in included_ids]
+    supplied = {d['id']: d['text'] for d in documents if 'id' in d and 'text' in d}
+    scoped_ids = {d['document_id'] for d in documents if 'id' in d and 'text' in d}
+    admitted = [replace(c, text=supplied[c.chunk_id]) if c.chunk_id in supplied else c
+                for c in snapshot.chunks if c.document_id in included_ids
+                and (c.document_id not in scoped_ids or c.chunk_id in supplied)]
     records = {record.service_id: record for record in snapshot.services}
     query_key = name_key(query)
     confirmed = set(confirmed_document_ids)

@@ -2,6 +2,7 @@
 
 import json
 import re
+from itertools import combinations
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -303,31 +304,101 @@ def answer_prompt(query, context, documents, saved_profile=None):
     for document in documents:
         key = (document.get('document_id') or document['id'], document.get('version') or document['id'])
         if key not in groups:
-            group = {k:v for k,v in document.items() if k not in {'id','reference_id','heading','text','pages'}}
+            group = {k:v for k,v in document.items() if not k.startswith('_')
+                     and k not in {'id','reference_id','heading','text','pages'} and v not in ('', None)}
             group['chunks'] = []
             groups[key] = group
             sources.append(group)
-        groups[key]['chunks'].append({'id':document.get('reference_id',document['id']),
-                                     **{k:document[k] for k in ('heading','text','pages')}})
-    return ("비근거 상담 맥락(JSON):\n" + json.dumps(intent, ensure_ascii=False)
-            + "\n\n문서 근거(JSON):\n" + json.dumps(sources, ensure_ascii=False) + "\n\n질문: " + query)
+        chunk = {'id':document.get('reference_id',document['id']), **{k:document[k] for k in ('text','pages')}}
+        if document['heading'].lstrip('#').strip() != document['name']:
+            chunk['heading'] = document['heading']
+        groups[key]['chunks'].append(chunk)
+    return ("비근거 상담 맥락(JSON):\n" + json.dumps(intent, ensure_ascii=False, separators=(',', ':'))
+            + "\n\n문서 근거(JSON):\n" + json.dumps(sources, ensure_ascii=False, separators=(',', ':')) + "\n\n질문: " + query)
+
+
+def condition_sources(documents):
+    """정형 원문의 대상·선정·예외 필드를 완전한 범위로 발췌한다. 알 수 없는 형식은 유지한다."""
+    parents = {}
+    for document in documents:
+        if not document.get('_parent_id'):
+            return documents
+        parent = parents.setdefault(document['_parent_id'], {'text': '', 'documents': []})
+        parent['documents'].append(document)
+        if document.get('_parent_text'):
+            parent['text'] = document['_parent_text']
+    text, spans = '', []
+    for parent in parents.values():
+        original = parent['text']
+        if not original:
+            return documents
+        covered = 0
+        for document in sorted(parent['documents'], key=lambda d: d['_start']):
+            left, right = document['_start'], document['_end']
+            if (not 0 <= left < right <= len(original) or original[covered:left].strip()
+                    or original[left:right] != document['text']):
+                return documents
+            spans.append((len(text) + left, len(text) + right, document))
+            covered = max(covered, right)
+        if original[covered:].strip():
+            return documents
+        text += original + '\n'
+    fields = list(re.finditer(r'(?m)^- ([^:\n]+):', text))
+    required = {'지원대상', '선정조건', '유의사항·예외'}
+    known = required | {'분야', '서비스 ID', '지원내용', '신청방법', '준비서류', '문의', '공식 URL', '자료기준'}
+    labels = {field[1] for field in fields}
+    if (not required.issubset(labels) or not labels.issubset(known)
+            or not fields or any(line.strip() and not line.startswith('#')
+                                 for line in text[:fields[0].start()].splitlines())):
+        return documents
+    ranges = [(field.start(), fields[index + 1].start() if index + 1 < len(fields) else len(text))
+              for index, field in enumerate(fields) if field[1] in required]
+    result = []
+    for left, right, document in spans:
+        excerpts = [document['text'][max(start, left)-left:min(end, right)-left].strip()
+                    for start, end in ranges if max(start, left) < min(end, right)]
+        if any(excerpts):
+            result.append({**document, 'text': '\n'.join(part for part in excerpts if part),
+                           'evidence_scope': '대상·선정조건·예외 발췌',
+                           **({'contact_candidates': []} if 'contact_candidates' in document else {})})
+    return result or documents
 
 
 def fit_answer(llm, query, context, documents, capacity, output, *, system=ANSWER_SYSTEM, saved_profile=None):
     context = {**context, "history": [], "summary": ""}
-    # 같은 문서·버전의 조건과 예외를 통째로 넣거나 제외한다.
+    # 같은 문서·버전의 필수조건과 예외는 함께 넣거나 제외한다.
     groups = []
     for document in documents:
         key = (document.get('document_id'), document.get('version')) if document.get('version') else document['id']
         if not groups or groups[-1][0] != key:
             groups.append((key, []))
         groups[-1][1].append(document)
-    selected = groups[0][1] if groups else []
-    if llm.input_cost(system, answer_prompt(query, context, selected, saved_profile)) + output > capacity:
+    def cost(selected):
+        return llm.input_cost(system, answer_prompt(query, context, selected, saved_profile)) + output
+
+    def fits(selected):
+        return cost(selected) <= capacity
+
+    if fits(documents):
+        return answer_prompt(query, context, documents, saved_profile), documents, context, False
+    if not groups:
         return None, [], context, False
-    for _, group in groups[1:]:
-        trial = [*selected, *group]
-        if llm.input_cost(system, answer_prompt(query, context, trial, saved_profile)) + output > capacity:
+    # 최상위 문서의 신청·혜택 등 질문별 필수 근거는 발췌하지 않는다.
+    cards = [groups[0][1], *(min((group, condition_sources(group)), key=cost) for _, group in groups[1:])]
+    if not cards or not fits(cards[0]):
+        return None, [], context, False
+    # 최상위 후보를 보존하고, 큰 중간 문서가 뒤의 후보 공간까지 막지 않게 한다.
+    chosen = (0,)
+    for count in range(len(cards)-1, 0, -1):
+        found = next(((0, *indices) for indices in combinations(range(1, len(cards)), count)
+                      if fits([document for index in (0, *indices) for document in cards[index]])), None)
+        if found is not None:
+            chosen = found
             break
-        selected = trial
+    packed = {index: cards[index] for index in chosen}
+    for index in chosen:
+        trial = {**packed, index: groups[index][1]}
+        if fits([document for group in trial.values() for document in group]):
+            packed = trial
+    selected = [document for group in packed.values() for document in group]
     return answer_prompt(query, context, selected, saved_profile), selected, context, False

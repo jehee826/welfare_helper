@@ -1,0 +1,348 @@
+{
+  "sources": [
+    {
+      "path": "BackEnd/documents/contacts.py",
+      "sha256": "f29427963cbdece2ef2884e24552f78cd6f47643fff57cbd2b882cd64bafeb8c"
+    },
+    {
+      "path": "BackEnd/documents/context.py",
+      "sha256": "42cdc8e8334c91e90d30268b8b1808455f3e8f1bd610a6c96f2a8676028cf8b1"
+    },
+    {
+      "path": "BackEnd/documents/qa.py",
+      "sha256": "7523832141dd55f0b158a8bf1c0b719838997ad795e38b1b49e4ad27d5d08aac"
+    }
+  ],
+  "inventory": {
+    "production": {
+      "path": "/home/ubuntu/welfare_helper",
+      "head": "4add72a15fced70d66e8e77b789741d0c8459d89",
+      "branch": "main",
+      "tracked_changes": [],
+      "groups": [
+        {
+          "directory": "docling-lifecycle-prep-20261109",
+          "files": 10,
+          "bytes": 23116,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "docling-lifecycle-prep-20261109-v2",
+          "files": 9,
+          "bytes": 25466,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "docling-lifecycle-prep-20261109-v3",
+          "files": 26,
+          "bytes": 59453,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "ec2-chat-stream-c15fb9e-20261115",
+          "files": 0,
+          "bytes": 0,
+          "unreadable_directories": 1
+        },
+        {
+          "directory": "ec2-main-b82b391-20261112",
+          "files": 0,
+          "bytes": 0,
+          "unreadable_directories": 1
+        },
+        {
+          "directory": "ec2-restore-team-20261115",
+          "files": 0,
+          "bytes": 0,
+          "unreadable_directories": 1
+        },
+        {
+          "directory": "ec2-timing-e89ed02-20261116",
+          "files": 0,
+          "bytes": 0,
+          "unreadable_directories": 1
+        },
+        {
+          "directory": "extension-feedback-20261110",
+          "files": 34,
+          "bytes": 670431,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "final-nonrag-deploy-c500ae5-20261109",
+          "files": 171,
+          "bytes": 1258620,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "main-sync-preflight-20261110-161415",
+          "files": 15,
+          "bytes": 237693,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "nonrag-fixed-20261109",
+          "files": 2,
+          "bytes": 1768,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "nonrag-fixes-20261109",
+          "files": 3,
+          "bytes": 4132,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "nonrag-preflight-20261109",
+          "files": 2,
+          "bytes": 3777,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "rag-r1-20261118",
+          "files": 43,
+          "bytes": 387773,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "resume-20261109-child",
+          "files": 4,
+          "bytes": 8889,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "resume-20261109-grounding",
+          "files": 10,
+          "bytes": 129972,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "resume-20261109-items",
+          "files": 18,
+          "bytes": 88223,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "resume-20261109-items-eval",
+          "files": 7,
+          "bytes": 141683,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "resume-20261109-items-eval-v2",
+          "files": 13,
+          "bytes": 233265,
+          "unreadable_directories": 0
+        },
+        {
+          "directory": "summary-prompt-deploy-f11e8af-20261110",
+          "files": 131,
+          "bytes": 894415,
+          "unreadable_directories": 0
+        }
+      ]
+    },
+    "experiment": {
+      "path": "/home/ubuntu/welfare_helper-rag-rerank-compare",
+      "head": "4add72a15fced70d66e8e77b789741d0c8459d89",
+      "branch": "codex/rag-rerank-compare",
+      "tracked_changes": [
+        "BackEnd/documents/contacts.py",
+        "BackEnd/documents/context.py",
+        "BackEnd/documents/qa.py"
+      ],
+      "groups": [
+        {
+          "directory": "rag-r1-20261118",
+          "files": 428,
+          "bytes": 7406003,
+          "unreadable_directories": 0
+        }
+      ]
+    }
+  },
+  "systemd": {
+    "welfare-helper.service": {
+      "original_sha256": "876e140af2471496fe8ae5b6bd71ffbb91d5b58cf31e27282148cadd5ec16279",
+      "safe_directives": {
+        "Description": "Welfare Helper Compose services",
+        "Requires": "docker.service",
+        "Wants": "network-online.target",
+        "After": "docker.service network-online.target",
+        "Type": "oneshot",
+        "RemainAfterExit": "yes",
+        "WorkingDirectory": "/home/ubuntu/welfare_helper",
+        "TimeoutStartSec": "3600",
+        "TimeoutStopSec": "180",
+        "WantedBy": "multi-user.target"
+      },
+      "omitted_values": true
+    },
+    "10-preserved-runtime.conf": {
+      "original_sha256": "470bf87714bc7169d05215283777f3ce19a12b756a18de55df1a3632a05c55ca",
+      "safe_directives": {},
+      "omitted_values": true
+    }
+  },
+  "services": {
+    "welfare-backend": {
+      "image": "sha256:31b1f5245278ab1e4ff0930f82a50af572c927c4b72ecedc1b39dafdc421323c",
+      "state": "running"
+    },
+    "welfare-document-worker": {
+      "image": "sha256:f36e1939db5bd56292430c21d3c97d23ea1b1a9651d1cefbdf9c4a54ab192172",
+      "state": "exited"
+    },
+    "welfare-ollama": {
+      "image": "sha256:31b0205a8417a2dd5a1974056b5db89e73b955b8fceb31606b8229147b02480b",
+      "state": "running"
+    },
+    "welfare-edge": {
+      "image": "sha256:15d9f110c3862208e580e10c0a8b744456484742b0ca5333b66051e34433e720",
+      "state": "exited"
+    }
+  },
+  "trial_20_to_8": {
+    "G01": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19168,
+        "evidence_omitted": 5,
+        "evidence_excerpted": 8
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G02": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19729,
+        "evidence_omitted": 3,
+        "evidence_excerpted": 3
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G03": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 18997,
+        "evidence_omitted": 6,
+        "evidence_excerpted": 4
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G04": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19491,
+        "evidence_omitted": 5,
+        "evidence_excerpted": 2
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G05": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19984,
+        "evidence_omitted": 7,
+        "evidence_excerpted": 0
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G06": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19728,
+        "evidence_omitted": 9,
+        "evidence_excerpted": 5
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    },
+    "G07": {
+      "counts": {
+        "embed": 1,
+        "rerank": 1,
+        "chat_stub": 1,
+        "actual_generation": 0
+      },
+      "budget": {
+        "context_limit": 30000,
+        "reserved_output": 10000,
+        "estimated_input": 19556,
+        "evidence_omitted": 5,
+        "evidence_excerpted": 5
+      },
+      "snapshot": "723789e90df548378e8f18e17afc08fffcfb15e61d8a36b389795bff7d217a3b",
+      "verified": true
+    }
+  },
+  "trial_tools": [
+    {
+      "path": "deploy/ec2-trial-tools/grounding-boundary-recovery-20261122/runner.py",
+      "sha256": "6a29afef447bbc4c2e33d2b356ff937478b4cbb68a7a03147efabd673d20bef3"
+    },
+    {
+      "path": "deploy/ec2-trial-tools/grounding-boundary-recovery-20261122/host_start.py",
+      "sha256": "73a087f9e13eb4b85a3f5a5bfbfb6093ced8d4c169ba41b88a67a574a2530376"
+    },
+    {
+      "path": "deploy/ec2-trial-tools/g-20-8-budget-20261124/runner.py",
+      "sha256": "5793262e06ddbac04cab6a4f9ec171971f58dea569d14d9837d3abcebed1b3be"
+    },
+    {
+      "path": "deploy/ec2-trial-tools/g-20-8-budget-20261124/host_start.py",
+      "sha256": "274132025f317bbad52d13be770d86a24a2f526b2d496fa4939fa8c90a809d23"
+    },
+    {
+      "path": "deploy/ec2-trial-tools/g-20-8-budget-20261124/settings_overlay.py",
+      "sha256": "e213bd9572d3182324cf39b37bdf8f0893442436e64f618a46ef720452894c80"
+    }
+  ]
+}

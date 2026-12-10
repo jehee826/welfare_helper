@@ -231,6 +231,8 @@ def answer_document(repo, service, query: str, *, profile=None, history=None, co
                           "heading": c.heading_context, "text": c.text, 'document_id':c.document_id,
                           'version':c.version, 'service_id':c.service_id, 'source_url':c.source_url,
                           'source_updated_at':c.source_updated_at, 'basis_year':c.basis_year,
+                          '_parent_id': c.parent_id, '_parent_text': c.parent_text,
+                          '_start': c.start, '_end': c.end,
                           **snapshot.document_metadata.get(c.document_id, {})} for c in selected]
             for index, document in enumerate(documents,1):
                 document['reference_id'] = f'C{index}'
@@ -254,9 +256,12 @@ def answer_document(repo, service, query: str, *, profile=None, history=None, co
         prompt, included, fitted, omitted = fit_answer(llm, query, conversation, documents, capacity, output, system=generation_system,
                                                      saved_profile=consent.profile.model_dump() if consent else None)
         trace["context"]["context_omitted"] |= omitted
+        original_text = {document['id']: document['text'] for document in documents}
         trace["budget"] = {"context_limit": capacity, "reserved_output": output,
                            "estimated_input": llm.input_cost(generation_system, prompt) if prompt else None,
-                           "evidence_omitted": len(documents)-len(included)}
+                           "evidence_omitted": len(documents)-len(included),
+                           "evidence_excerpted": sum(document['text'] != original_text[document['id']]
+                               for document in included)}
         timing.update(trace["budget"], included_evidence_count=len(included))
     if not prompt:
         trace["reason"] = "document_input_budget"
@@ -266,6 +271,10 @@ def answer_document(repo, service, query: str, *, profile=None, history=None, co
                 "context_usage": {"omitted": context_trace["context_omitted"]},
                 **({"context_update": context_update} if context_update is not None else {})}, trace
     included_ids = {document["id"] for document in included}
+    included_text = {document['id']: document['text'] for document in included}
+    if select_contacts:
+        included_contacts = {contact['id'] for document in included for contact in document.get('contact_candidates', [])}
+        contact_options = [candidate for candidate in contact_options if candidate['id'] in included_contacts]
     references = {document['reference_id']:document['id'] for document in included}
     trace['source_references'] = references
     selected = [chunk for chunk in selected if chunk.chunk_id in included_ids]
@@ -273,7 +282,8 @@ def answer_document(repo, service, query: str, *, profile=None, history=None, co
     trace["context"]["generation_summary_used"] = bool(fitted["summary"])
     trace["context"]["summary_used"] = context_trace["preparation_summary_used"] or bool(fitted["summary"])
     evidence = [{"chunk_id": c.chunk_id, "document_id": c.document_id, "role": "retrieved", "quote": "",
-                 "text": c.text, "context": c.text, "pages": list(c.page_refs), "source_blocks": list(c.source_blocks),
+                 "text": included_text[c.chunk_id], "context": included_text[c.chunk_id],
+                 "pages": list(c.page_refs), "source_blocks": list(c.source_blocks),
                  "heading_context": c.heading_context, "source_url": c.source_url,
                  'source_updated_at':c.source_updated_at, 'basis_year':c.basis_year,
                  **snapshot.document_metadata.get(c.document_id, {})} for c in selected]
